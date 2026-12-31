@@ -1,0 +1,11 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="k568-luzes.svg">../share/k568-luzes.svg</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/pt-BR.json">i18n/pt-BR.json</file>
+        <file alias="Keyboard.qml">Keyboard.qml</file>
+        <file alias="ColorPicker.qml">ColorPicker.qml</file>
+        <file alias="default-language">default-language</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=K568 Lights
+Name[pt_BR]=K568 Luzes
+Comment=Change the colors of the Redragon K568RGB-2 keyboard
+Comment[pt_BR]=Muda as cores do teclado Redragon K568RGB-2
+Exec=k568-luzes
+Icon=k568-luzes
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=k568-luzes
