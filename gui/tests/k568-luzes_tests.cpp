@@ -29,9 +29,9 @@ int lines(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? file.readAll().count('\n') : 0;
 }
 
-// The window's item with this objectName. What a Repeater, ListView or Loader
-// makes isn't a QObject child of the window, so findChild never finds it; walk
-// the items instead. Popups aren't items: find those with findChild.
+// Acha um item da janela pelo objectName. O que um Repeater ou Loader cria não é filho da
+// janela como QObject, então findChild não o encontra; percorremos os itens. Popups não são
+// itens: para eles, use findChild.
 QQuickItem *item(QQuickItem *from, const QString &name) {
     for (auto *child : from->childItems()) {
         if (child->objectName() == name)
@@ -42,7 +42,7 @@ QQuickItem *item(QQuickItem *from, const QString &name) {
     return nullptr;
 }
 
-// A hyprctl that answers with response.json beside it and counts its calls.
+// Um hyprctl falso, que responde com o response.json ao lado e conta as chamadas.
 QString fakeHyprctl(const QString &directory) {
     const QString command = directory + "/hyprctl";
     write(command, "#!/bin/bash\necho >> '" + directory.toUtf8() + "/calls'\ncat '" + directory.toUtf8()
@@ -56,7 +56,7 @@ QJsonObject readCatalog(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
 }
 
-// The placeholders in a text, sorted: %1 to %99, and the count (%n, %Ln).
+// Os marcadores de um texto, em ordem: %1 a %99 e a contagem (%n, %Ln).
 QStringList placeholders(const QString &text) {
     static const QRegularExpression placeholder("%L?(?:[1-9][0-9]?|n)");
     QStringList found;
@@ -66,10 +66,9 @@ QStringList placeholders(const QString &text) {
     return found;
 }
 
-// Every text the sources hand to qsTr() or tr(), and whether a call passes it
-// a count. It walks the code a token at a time, so a string never hides a
-// comment or the other way round, C++'s adjacent literals join, and QML's
-// single quotes count. A text that isn't a literal can't be in a catalog.
+// Todo texto passado a qsTr() ou tr() no código, e se a chamada leva uma contagem. Percorre
+// o código um pedaço por vez, para não confundir um texto com um comentário, e junta os
+// literais vizinhos do C++. Um texto que não é literal não pode estar no catálogo.
 QMap<QString, bool> translatables(const QString &folder, QStringList *problems) {
     QMap<QString, bool> found;
     for (const QFileInfo &info : QDir(folder).entryInfoList({"*.qml", "*.js", "*.cpp", "*.h"}, QDir::Files)) {
@@ -135,7 +134,7 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
                     literal(&text);
                     skipSpace();
                 } while (i < code.size() && code[i] == '"');
-                // The arguments after the text, to the call's closing parenthesis.
+                // Os argumentos depois do texto, até o parêntese que fecha a chamada.
                 int depth = 0, commas = 0;
                 while (i < code.size()) {
                     const QChar d = code[i];
@@ -161,8 +160,9 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
     return found;
 }
 
-// A k568 that notes how it was called and answers from files, and a pkexec
-// that lets it past "locked" unless the prompt is "dismissed".
+// Um k568 falso, que anota como foi chamado e responde a partir de arquivos, e um pkexec
+// falso, que o deixa passar da trava ("locked"), a menos que o pedido seja recusado
+// ("dismiss").
 struct Fake {
     QTemporaryDir dir;
     QString command = dir.filePath("k568");
@@ -215,7 +215,7 @@ private slots:
         backend.load();
         QTRY_COMPARE(backend.state(), QString("ready"));
 
-        // The unknown color isn't touched by a change of brightness.
+        // Mudar o brilho não mexe na cor desconhecida.
         backend.set("brilho", 1);
         QVERIFY(backend.dirty());
         backend.apply();
@@ -227,7 +227,7 @@ private slots:
         backend.set("colorido", true);
         backend.apply();
         QTRY_VERIFY(!backend.busy());
-        // Back to a color the keyboard already had: it still has to be told.
+        // Voltar a uma cor que o teclado já teve também precisa ser enviado.
         backend.set("cor", "00ff80");
         backend.apply();
         QTRY_VERIFY(!backend.busy());
@@ -237,7 +237,7 @@ private slots:
         QCOMPARE(fake.calls().mid(1), QStringList({"luz fixo --brilho 1", "luz fixo --cor 00ff80",
                                                    "luz fixo --cor colorido", "luz fixo --cor 00ff80",
                                                    "luz desligada"}));
-        // Going back to what was saved leaves nothing to apply.
+        // Voltar ao que estava salvo não deixa nada a aplicar.
         backend.selectEffect("fixo");
         QVERIFY(backend.dirty());
         backend.selectEffect("desligada");
@@ -265,7 +265,7 @@ private slots:
         QTRY_VERIFY(!backend.busy());
         QVERIFY(!backend.dirty());
         QVERIFY(backend.groupKnown());
-        // Written in pairs, so the second is known now and the third isn't.
+        // A gravação é em pares: agora o segundo é conhecido, e o terceiro não.
         backend.setGroup(2);
         QVERIFY(backend.groupKnown());
         backend.apply();
@@ -281,7 +281,7 @@ private slots:
         Backend backend(fake.command, fake.pkexec);
         backend.load();
         QTRY_COMPARE(backend.state(), QString("locked"));
-        // A dismissed prompt leaves it locked; asking again works.
+        // Recusar a senha mantém a trava; pedir de novo funciona.
         QVERIFY(write(fake.dir.filePath("dismiss"), ""));
         backend.unlock();
         QTRY_VERIFY(!backend.busy());
@@ -289,7 +289,7 @@ private slots:
         QFile::remove(fake.dir.filePath("dismiss"));
         backend.unlock();
         QTRY_COMPARE(backend.state(), QString("ready"));
-        // Dismissed while applying: the change stays, to try again.
+        // Recusada ao aplicar: a mudança continua lá, para tentar de novo.
         QVERIFY(write(fake.dir.filePath("dismiss"), ""));
         backend.set("brilho", 2);
         backend.apply();
@@ -341,15 +341,14 @@ private slots:
     }
 
     void themeAsksHyprlandAgainOnlyWhenItReloads() {
-        // The fake Hyprland lives outside the theme directory, whose changes
-        // the Theme also follows.
+        // O Hyprland falso fica fora da pasta do tema, que o Theme também vigia.
         QTemporaryDir dir, hypr;
         const QString command = fakeHyprctl(hypr.path());
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":4}"));
         QLocalServer events;
         QVERIFY(events.listen(hypr.filePath("events.sock")));
 
-        // Once on start, and once more when the event socket connects.
+        // Uma vez ao iniciar e outra quando o socket conecta.
         Theme theme(dir.path(), nullptr, command, events.fullServerName());
         QTRY_VERIFY(events.hasPendingConnections());
         QLocalSocket *hyprland = events.nextPendingConnection();
@@ -359,7 +358,7 @@ private slots:
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":10}"));
         QTest::qWait(300);
         QCOMPARE(lines(hypr.filePath("calls")), 2);
-        // Events arrive in pieces; only a whole configreloaded line counts.
+        // Os eventos chegam em pedaços; só vale uma linha configreloaded inteira.
         hyprland->write("activewindow>>kitty,~\nconfigrel");
         hyprland->flush();
         QTest::qWait(100);
@@ -404,7 +403,7 @@ private slots:
     }
 
     void translatorSeesAFirstPick() {
-        // Before the first pick there is no ~/.config/omarchy to watch.
+        // Antes da primeira escolha, não existe ~/.config/omarchy para vigiar.
         QTemporaryDir dir;
         QVERIFY(write(dir.path() + "/da.json", R"({"Save": "Gem"})"));
         Translator translator(dir.path() + "/omarchy/language", dir.path());
@@ -424,14 +423,13 @@ private slots:
         QCOMPARE(translator.translate("Main", "%n clips", nullptr, 21), QString("%n клип"));
         QCOMPARE(translator.translate("Main", "%n clips", nullptr, 22), QString("%n клипа"));
         QCOMPARE(translator.translate("Main", "%n clips", nullptr, 25), QString("%n клипов"));
-        // An untranslated counted string falls back to English, with English rules.
+        // Um texto com contagem sem tradução cai para o inglês, com as regras do inglês.
         QCOMPARE(translator.translate("Main", "%n files", nullptr, 21), QString("%n files"));
     }
 
     void englishCatalogListsEveryString() {
-        // en.json is what translators work from: every text the sources
-        // translate is in it, as itself or, when counted, as its English
-        // plural forms, and nothing else is.
+        // Quem traduz parte do en.json: ele tem todos os textos do código, e nada além
+        // deles. Os que têm contagem aparecem com as formas de plural do inglês.
         const QString sources = QFileInfo(QFINDTESTDATA("../src/Main.qml")).absolutePath();
         QStringList problems;
         const QMap<QString, bool> used = translatables(sources, &problems);
@@ -453,9 +451,8 @@ private slots:
     }
 
     void catalogsMatchTheEnglishOne() {
-        // A catalog may lack a string (it shows in English meanwhile), but what
-        // it has translates something in en.json, with the same placeholders,
-        // and a counted string has every form its language uses.
+        // Pode faltar texto num catálogo (ele aparece em inglês), mas o que há nele existe
+        // no en.json, com os mesmos marcadores e todas as formas de plural do idioma.
         const QString folder = QFileInfo(QFINDTESTDATA("../src/i18n/en.json")).absolutePath();
         const QJsonObject english = readCatalog(folder + "/en.json");
         QStringList problems;
@@ -464,7 +461,8 @@ private slots:
             const QJsonObject catalog = readCatalog(file.filePath());
             if (catalog.isEmpty())
                 problems << code + ": not a JSON object, or empty";
-            // Some languages reach a form only at a million ("many" in French).
+            // Alguns idiomas só usam certa forma a partir de um milhão ("many", no
+            // francês).
             QSet<QString> categories{"other", Translator::pluralCategory(code, 1000000)};
             for (long long n = 0; n <= 1000; ++n)
                 categories << Translator::pluralCategory(code, n);
@@ -484,7 +482,7 @@ private slots:
                     for (const QString &category : categories)
                         if (forms.value(category).toString().isEmpty())
                             problems << where + "needs its " + category + " form";
-                    // A form other than "other" may say its number in words.
+                    // Uma forma diferente de "other" pode dizer o número por extenso.
                     for (auto form = forms.begin(); form != forms.end(); ++form) {
                         const QStringList has = placeholders(form.value().toString());
                         QStringList needed = wanted;
@@ -500,7 +498,7 @@ private slots:
     }
 
     void windowLoadsAndAnswersTheKeyboard() {
-        // A temp language and theme, so the test never depends on the desktop's.
+        // Idioma e tema temporários, para o teste não depender dos do computador.
         QTemporaryDir dir;
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
@@ -528,8 +526,8 @@ private slots:
 
         auto find = [&](const char *name) { return item(window->contentItem(), name); };
         auto click = [&](const char *name) {
-            // Layouts settle when a frame is drawn; drawing one here means the
-            // click lands where the item is, not where it was.
+            // O layout só se acomoda quando um quadro é desenhado. Desenhar um aqui garante
+            // que o clique caia onde o item está, e não onde estava.
             window->grabWindow();
             auto *target = find(name);
             if (!target)
@@ -539,7 +537,7 @@ private slots:
         };
         QTRY_COMPARE(backend.state(), QString("ready"));
 
-        // Every key has its place, and none lies on another.
+        // Cada tecla tem o seu lugar, e nenhuma fica sobre outra.
         const auto keys = find("keyboard")->property("keys").toList();
         QCOMPARE(keys.size(), 89);
         for (int i = 0; i < keys.size(); ++i)
@@ -552,15 +550,15 @@ private slots:
                 QVERIFY2(both.width() < 0.01 || both.height() < 0.01, qPrintable(keys[i].toMap()["name"].toString()));
             }
 
-        // An effect's color: pick, apply with the keyboard.
-        QTest::keyClick(window, Qt::Key_Space);   // nothing to apply yet
+        // A cor de um efeito: escolher e aplicar pelo teclado.
+        QTest::keyClick(window, Qt::Key_Space);   // ainda não há nada a aplicar
         click("swatch-00ffff");
         QCOMPARE(find("key-a")->property("light").value<QColor>(), QColor("#00ffff"));
         QTest::keyClick(window, Qt::Key_Space);
         QTRY_VERIFY(!backend.busy());
         QCOMPARE(fake.calls().mid(1), QStringList("luz fixo --cor 00ffff"));
 
-        // The caption reads on the accent: black on the fallback yellow.
+        // A legenda é legível sobre a cor de destaque.
         QTest::keyClick(window, Qt::Key_Right);
         QCOMPARE(backend.effect().value("nome").toString(), QString("neon"));
         QCOMPARE(find("apply")->property("contentItem").value<QQuickItem *>()->property("color").value<QColor>(),
@@ -568,7 +566,7 @@ private slots:
         QVERIFY(!find("picker")->isVisible());
         QTest::keyClick(window, Qt::Key_Left);
 
-        // Typing a color code isn't taken for shortcuts.
+        // Digitar o código de uma cor não aciona os atalhos.
         click("hex");
         QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
         for (const char c : {'1', '2', 'a', 'a', '0', '0'})
@@ -577,14 +575,14 @@ private slots:
         QTest::keyClick(window, Qt::Key_Return);
         QCOMPARE(backend.effect().value("cor").toString(), QString("12aa00"));
 
-        // Leaving with changes asks first, and Escape stays.
+        // Sair com mudanças pergunta antes, e Esc cancela a saída.
         auto *quit = window->findChild<QObject *>("quitDialog");
         QTest::keyClick(window, Qt::Key_Q);
         QTRY_VERIFY(quit->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!quit->property("visible").toBool());
 
-        // Key by key: a click paints one key.
+        // Tecla por tecla: um clique pinta uma tecla.
         QTest::keyClick(window, Qt::Key_2);
         QVERIFY(backend.perKey());
         QCoreApplication::processEvents();
@@ -598,7 +596,7 @@ private slots:
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');
         QTRY_VERIFY(help->property("opened").toBool());
-        // A Material popup animates out: `opened` drops at once, `visible` after.
+        // Um popup some com animação: `opened` muda na hora, `visible` só no fim.
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
 

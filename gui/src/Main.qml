@@ -3,6 +3,11 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
+// A janela principal. Em QML, você descreve como a tela deve ser, e ela se atualiza sozinha:
+// em `visible: win.ready`, por exemplo, o item aparece assim que `ready` vira verdadeiro.
+// `backend`, `theme` e `translator` são objetos em C++, entregues pelo main.cpp.
+//
+// Ordem do arquivo: estado, funções, atalhos, componentes, tela e janelinhas (sair e ajuda).
 ApplicationWindow {
     id: win
     width: 1040
@@ -21,9 +26,10 @@ ApplicationWindow {
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     readonly property bool ready: backend.state === "ready"
     readonly property var effect: backend.effect
-    // What a click paints with on the page of single keys.
+    // A cor do "pincel" na página tecla por tecla.
     property string brush: "ff0000"
-    // Single-key shortcuts rest while the color code is typed or a question is open.
+    // Os atalhos de uma tecla param enquanto o código da cor é digitado ou há uma pergunta
+    // aberta.
     readonly property bool shortcuts: !picker.typing && !quitDialog.opened
     readonly property bool editing: shortcuts && ready && !help.opened
 
@@ -35,10 +41,10 @@ ApplicationWindow {
         desligada: qsTr("Off")
     })
 
-    // Effects without a color of their own run through many.
+    // Efeitos sem cor própria passam por várias.
     readonly property bool manyColors: effect.nome !== "desligada" && (effect.colorido || !effect.tem_cor)
 
-    // The drawing shows the colors, not the movement.
+    // As cores de cada tecla no desenho; o movimento dos efeitos não é mostrado.
     function effectColors() {
         const colors = {}
         const step = 1 / 18.25
@@ -58,13 +64,15 @@ ApplicationWindow {
             colors[name] = "#" + backend.keyColors[name]
         return colors
     }
+    // Anterior (-1) ou próximo (1). Somar o tamanho antes do resto (%) faz a lista dar a volta.
     function step(by) {
         const all = backend.effects
         backend.selectEffect(all[(all.indexOf(effect.nome) + by + all.length) % all.length])
     }
     function quit() { backend.dirty ? quitDialog.open() : Qt.quit() }
 
-    // Closing the window asks too; Qt.quit() doesn't come back through here.
+    // Fechar a janela também pergunta. `leaving` evita perguntar de novo depois que a
+    // pessoa já confirmou.
     property bool leaving: false
     onClosing: close => {
         if (backend.dirty && !leaving) {
@@ -89,7 +97,7 @@ ApplicationWindow {
         backend.paint("todas", brush)
     }
 
-    // A button that stays pressed in, for the pages, effects and groups.
+    // Um botão que fica marcado, usado nas páginas, nos efeitos e nos grupos.
     component Choice: Rectangle {
         id: choice
         property string text
@@ -109,6 +117,7 @@ ApplicationWindow {
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: choice.chosen() }
     }
 
+    // Um ajuste de 1 a 4 (velocidade ou brilho). Some quando vale 0: o efeito não o tem.
     component Level: RowLayout {
         id: level
         property string text
@@ -134,7 +143,7 @@ ApplicationWindow {
         LayoutMirroring.enabled: win.rightToLeft
         LayoutMirroring.childrenInherit: true
 
-        // Before the keyboard has been read.
+        // O que aparece antes de o teclado ser lido.
         ColumnLayout {
             anchors.centerIn: parent
             width: Math.min(parent.width - 64, 520)
@@ -183,8 +192,8 @@ ApplicationWindow {
                 id: keyboard
                 objectName: "keyboard"
                 Layout.fillWidth: true
-                // Gives way first when the window is short, so the controls
-                // and Apply stay in view.
+                // É o primeiro a encolher numa janela baixa, para os controles e o Aplicar
+                // continuarem visíveis.
                 Layout.fillHeight: true
                 Layout.minimumHeight: 160
                 Layout.preferredHeight: implicitHeight
@@ -195,7 +204,7 @@ ApplicationWindow {
                 onPainted: key => backend.paint(key, win.brush)
             }
 
-            // What to change, and whether the keyboard has it yet.
+            // O que mudar, e se o teclado já tem a mudança.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -331,7 +340,7 @@ ApplicationWindow {
                                 visible: !backend.perKey && win.effect.tem_cor
                                 text: qsTr("Many colors")
                                 current: win.effect.colorido
-                                // Turning it off needs a color to go back to.
+                                // Ao desmarcar, é preciso ter uma cor para voltar.
                                 onChosen: win.effect.colorido
                                           ? backend.set("cor", win.effect.cor || "ff0000")
                                           : backend.set("colorido", true)
@@ -369,12 +378,12 @@ ApplicationWindow {
                     }
                 }
             }
-            // Spare height in a tall window goes above and below, alike.
+            // Numa janela alta, a sobra se divide entre cima e baixo.
             Item { Layout.fillHeight: true; Layout.preferredHeight: 0 }
         }
     }
 
-    // Color sets reach the keyboard in pairs: 1 and 2, 3 and 4, 5 alone.
+    // Os grupos vão ao teclado em pares: 1 e 2, 3 e 4, e o 5 sozinho.
     function pairOf(group) {
         return group === 5 ? "5" : group > 2 ? "3, 4" : "1, 2"
     }
@@ -420,8 +429,8 @@ ApplicationWindow {
 
         ColumnLayout {
             spacing: 8
-            // A popup is not an Item and doesn't inherit the window's
-            // mirroring, so its content opts in.
+            // Um Popup não herda o espelhamento da janela (idiomas da direita para a
+            // esquerda), então o conteúdo dele o liga.
             LayoutMirroring.enabled: win.rightToLeft
             LayoutMirroring.childrenInherit: true
 

@@ -1,4 +1,4 @@
-// Theme watching follows Omacut (MIT, David Heinemeier Hansson).
+// O acompanhamento do tema segue o Omacut (MIT, David Heinemeier Hansson).
 #include "theme.h"
 
 #include <QDir>
@@ -12,7 +12,7 @@
 
 namespace {
 
-// Without Omarchy: a dark surface and Omarchy's fallback yellow.
+// Sem o Omarchy: fundo escuro e o amarelo padrão dele.
 const QHash<QString, QColor> &fallbackColors() {
     static const QHash<QString, QColor> colors{
         {"accent", QColor("#FFD60A")},  {"background", QColor("#0e0e10")}, {"foreground", QColor("#e6e6e9")},
@@ -23,9 +23,8 @@ const QHash<QString, QColor> &fallbackColors() {
     return colors;
 }
 
-// Older and hand-made themes name some colors differently. Each key takes the
-// first of its other names the theme has, in the order omarchy-theme-color
-// (Omarchy's full resolver) tries them.
+// Temas antigos ou feitos à mão dão outros nomes a algumas cores. Cada chave usa o primeiro
+// dos nomes alternativos que o tema tiver, na mesma ordem do omarchy-theme-color.
 const QList<QStringList> &aliases() {
     static const QList<QStringList> aliases{
         {"background", "bg", "color0"}, {"foreground", "fg", "color7"}, {"red", "color1"},
@@ -52,9 +51,9 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, 
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { m_debounce.start(); });
     connect(&m_debounce, &QTimer::timeout, this, &Theme::reload);
 
-    // Corners follow Hyprland's effective rounding, which themes and personal
-    // overrides can both set, so ask hyprctl rather than reading its config.
-    // Without Hyprland the corners stay sharp, like Omarchy's default.
+    // Os cantos seguem o arredondamento em uso no Hyprland, que o tema e o usuário podem
+    // mudar. Por isso perguntamos ao hyprctl em vez de ler os arquivos dele. Sem Hyprland,
+    // os cantos ficam retos.
     const bool hyprland = directory.isEmpty() && !qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE");
     m_hyprctl = !hyprctl.isEmpty() ? hyprctl : hyprland ? QStandardPaths::findExecutable("hyprctl") : QString();
     m_roundingTimeout.setSingleShot(true);
@@ -75,9 +74,8 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, 
         }
     });
 
-    // Hyprland announces a reload on its event socket once the new values are
-    // in effect (a theme switch, the user's own config), so ask again then
-    // rather than polling.
+    // O Hyprland avisa neste socket quando recarrega a configuração. Perguntamos de novo só
+    // nessa hora, em vez de ficar conferindo a cada segundo.
     const QString events = !hyprlandEvents.isEmpty() ? hyprlandEvents
                          : hyprland ? qEnvironmentVariable("XDG_RUNTIME_DIR") + "/hypr/"
                                           + qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE") + "/.socket2.sock"
@@ -87,12 +85,12 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, 
             if (m_events.readLine().startsWith("configreloaded>>"))
                 refreshRounding();
     });
-    // Asked again on every connection, since a reload may have come between.
+    // Pergunta de novo a cada conexão, porque pode ter havido uma mudança no intervalo.
     connect(&m_events, &QLocalSocket::connected, this, [this] {
         m_reconnect.setInterval(1000);
         refreshRounding();
     });
-    // A socket that can't be reached or drops is tried again, less often each time.
+    // Se o socket cair ou não responder, tenta de novo, esperando cada vez mais.
     m_reconnect.setSingleShot(true);
     m_reconnect.setInterval(1000);
     connect(&m_events, &QLocalSocket::disconnected, &m_reconnect, qOverload<>(&QTimer::start));
@@ -109,7 +107,7 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, 
 }
 
 Theme::~Theme() {
-    // Nothing reconnects or asks again while the members go.
+    // Desliga os sinais antes, para nada tentar reconectar enquanto o objeto é destruído.
     m_events.disconnect();
     m_roundingProcess.disconnect();
     if (m_roundingProcess.state() != QProcess::NotRunning) {
@@ -121,7 +119,7 @@ Theme::~Theme() {
 void Theme::refreshRounding() {
     if (m_hyprctl.isEmpty())
         return;
-    // A query still running may have read the value from before the reload.
+    // Uma consulta em andamento pode ter lido o valor antigo; repete quando ela acabar.
     if (m_roundingProcess.state() != QProcess::NotRunning) {
         m_roundingAgain = true;
         return;
@@ -130,9 +128,9 @@ void Theme::refreshRounding() {
     m_roundingTimeout.start();
 }
 
-// Every `key = "#rrggbb"` in a colors.toml, quoted or bare, with or without a
-// trailing comment, and whether the theme is light: its `mode`, a light.mode
-// file beside it, or failing both a light background, as Omarchy decides it.
+// Lê cada `chave = "#rrggbb"` de um colors.toml, com ou sem aspas ou comentário no fim.
+// Também decide se o tema é claro: pelo `mode`, por um arquivo light.mode ao lado ou, na
+// falta dos dois, pelo brilho do fundo.
 Theme::Palette Theme::readThemeColors(const QString &path) {
     Palette palette;
     QFile file(path);
@@ -181,7 +179,8 @@ QVariantMap Theme::colors() const {
     return colors;
 }
 
-// Black or white, whichever reads on the accent (WCAG relative luminance).
+// Preto ou branco, o que for mais legível sobre a cor de destaque (luminância relativa da
+// WCAG).
 QColor Theme::accentForeground() const {
     return luminance(accent()) > .179 ? QColor("black") : QColor("white");
 }
@@ -191,9 +190,9 @@ void Theme::reload() {
     if (!paths.isEmpty())
         m_watcher.removePaths(paths);
 
-    // A theme switch replaces symlinks and files, so watch the parents too and
-    // re-arm after every change. Watching the nearest existing ancestor means
-    // installing Omarchy later works without restarting the app.
+    // Trocar de tema substitui os arquivos, e o arquivo novo não está sendo vigiado. Por
+    // isso vigiamos também as pastas e refazemos a lista a cada mudança. Vigiar a pasta
+    // existente mais próxima faz funcionar mesmo se o Omarchy for instalado depois.
     QString ancestor = m_directory;
     while (!QFileInfo::exists(ancestor) && ancestor != "/")
         ancestor = QFileInfo(ancestor).absolutePath();

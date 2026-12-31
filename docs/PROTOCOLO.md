@@ -1,8 +1,9 @@
 # Como o teclado se comunica
 
-Obtido por leitura do código de máquina do `OemDrv.exe` (programa oficial para
-Windows). Os pacotes foram conferidos executando as rotinas originais num
-emulador de CPU, sem hardware.
+Descoberto pela leitura do programa oficial para Windows e conferido num emulador e
+no teclado real (veja [Como foi descoberto](#como-foi-descoberto)).
+
+Os números em `fonte assim` estão em hexadecimal, exceto quando indicado.
 
 ## Interface
 
@@ -29,6 +30,10 @@ byte   0    1    2    3    4           5  6  7   8...
 | `05` | `cc` `d0` `d4` `d8` | macros, 8 por página | não usada pelo original |
 | `08` | `a8` | 7 cores para cada efeito | não usada pelo original |
 | `09` | `ac` `b0` `b4` | cores por tecla, 2 grupos por página | não usada pelo original |
+
+O **feature report** é um bloco de configuração do padrão HID, separado das teclas
+digitadas. O comando de leitura é o de gravação com `80` somado: `03` grava o perfil e
+`83` o lê.
 
 As posições abaixo são contadas a partir do início dos dados (byte 8).
 
@@ -78,5 +83,42 @@ Cada uma ocupa 128 bytes: repetições (2 bytes, o maior primeiro) e eventos.
 - **Por tecla (`09`)**: cada grupo tem 132 bytes de azul, 132 de verde e 132 de
   vermelho. A ordem das teclas é linha×22 + coluna, diferente da tabela de funções.
 
+### Exemplo
+
+Laranja (`ff8000`) como primeira cor do efeito Fixo, o 5º. A posição é
+21×5 + 3×0 = 105 (decimal), e os bytes vão invertidos:
+
+```
+posição   105  106  107
+          00   80   ff
+          azul verde vermelho
+```
+
+### Ordem de gravação
+
 O original desliga o efeito (posições 13 e 14 em 0) antes de gravar cores e grava
 o perfil definitivo por último. O `k568` faz o mesmo.
+
+## O que foi confirmado
+
+No teclado real: leitura, gravação e restauração do perfil e das teclas, efeitos, brilho
+e cores, tanto por efeito quanto por tecla. As macros e as funções com Fn só foram
+comparadas com o programa original no emulador.
+
+## Como foi descoberto
+
+1. **O dispositivo.** Os arquivos `/sys/class/hidraw/*/device/uevent` mostram o ID do
+   teclado, e o `report_descriptor`, na mesma pasta, os tamanhos dos reports 5 e 6.
+2. **O instalador.** Os arquivos foram extraídos sem executar nada. O principal é o
+   `OemDrv.exe`, um programa de 32 bits em código de máquina.
+3. **O código.** Com `pefile` e `capstone`, duas bibliotecas de Python, o código de
+   máquina virou assembly. As chamadas do Windows que enviam feature reports levaram às
+   funções que montam cada pacote.
+4. **A conferência.** O emulador de CPU `unicorn` executou só essas funções, sem Windows
+   nem teclado, e os pacotes gerados foram comparados com os do `k568`. Alguns deles
+   estão no `teste.c`, marcados com "original".
+5. **O teste.** Primeiro uma leitura, depois um backup e só então uma mudança pequena,
+   conferindo que apenas os bytes esperados tinham mudado.
+
+O programa oficial traz também uma ferramenta que regrava o firmware. Ela não
+foi executada: um erro ao regravar pode inutilizar o teclado.

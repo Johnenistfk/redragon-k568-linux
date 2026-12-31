@@ -1,4 +1,5 @@
-// k568-luzes — chooses the lights of the Redragon K568RGB-2 keyboard.
+// k568-luzes: a janela que escolhe as luzes do teclado Redragon K568RGB-2. Aqui só se
+// montam as peças: tema, idioma, backend (a lógica) e a tela (Main.qml).
 
 #include <QGuiApplication>
 #include <QFile>
@@ -21,24 +22,23 @@ int main(int argc, char *argv[]) {
     app.setApplicationName("k568-luzes");
     app.setApplicationVersion("0.1.0");
 
-    // Matches the window to k568-luzes.desktop, so the compositor (Wayland app_id)
-    // and the launcher pick up the installed icon. The compiled-in copy covers
-    // a run from build/, and needs qt6-svg's icon engine.
+    // Liga a janela ao k568-luzes.desktop, para o sistema mostrar o ícone certo. A cópia
+    // embutida do ícone serve para rodar direto de build/ e precisa do qt6-svg.
     app.setDesktopFileName("k568-luzes");
     app.setWindowIcon(QIcon::fromTheme("k568-luzes", QIcon(":/k568-luzes.svg")));
 
     QQuickStyle::setStyle("Material");
 
-    // Installed before anything is translated, and every qsTr() binding is
-    // re-evaluated when the Omarchy language changes.
-    // The keyboard is only sold with the Brazilian layout, so until a language
-    // is picked in Omarchy the window speaks Portuguese.
+    // Instalado antes de qualquer tradução; todo qsTr() é refeito quando o idioma do
+    // Omarchy muda. O teclado só é vendido com layout brasileiro, então a janela fala
+    // português até alguém escolher um idioma no Omarchy.
     const QString picked = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/omarchy/language";
     Translator translator(QFile::exists(picked) ? picked : QString(":/default-language"));
     app.installTranslator(&translator);
 
     Theme theme;
-    // K568_COMMAND lets the window be looked at with a stand-in for the keyboard.
+    // K568_COMMAND troca o comando k568 por um falso, para ver a janela sem mexer no
+    // teclado.
     Backend backend(qEnvironmentVariable("K568_COMMAND"));
     backend.load();
 
@@ -51,10 +51,9 @@ int main(int argc, char *argv[]) {
     if (engine.rootObjects().isEmpty())
         return 1;
 
-    // `omarchy agent look app` runs the app offscreen with these set, to see
-    // the window without a display: size it to OMARCHY_LOOK_SIZE when given,
-    // press the keys in OMARCHY_LOOK_KEYS through the window's Shortcuts,
-    // save it once it has settled, and quit.
+    // O `omarchy agent look app` roda o app sem tela com estas variáveis, para tirar uma
+    // foto da janela: ajusta o tamanho (OMARCHY_LOOK_SIZE), aperta as teclas de
+    // OMARCHY_LOOK_KEYS, salva a imagem e sai.
     if (const QString shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT"); !shot.isEmpty()) {
         const QStringList size = qEnvironmentVariable("OMARCHY_LOOK_SIZE").split('x');
         if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()); window && size.size() == 2)

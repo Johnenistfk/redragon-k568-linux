@@ -9,10 +9,11 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
+# 6.6 é a primeira versão com o Shape.CurveRenderer, usado no desenho do Enter.
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
 
-# Everything but main.cpp, shared by the app and the tests, so each source
-# compiles once and a new file in src/ needs no line here.
+# Tudo menos o main.cpp vira uma biblioteca usada pelo app e pelos testes. Assim, cada
+# arquivo é compilado uma vez, e um arquivo novo em src/ não exige mudança aqui.
 file(GLOB k568-luzes_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
 list(REMOVE_ITEM k568-luzes_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(k568-luzes_core STATIC ${k568-luzes_sources})
@@ -24,15 +25,14 @@ target_compile_options(k568-luzes_core PUBLIC -Wall -Wextra)
 add_executable(k568-luzes src/main.cpp src/resources.qrc)
 target_link_libraries(k568-luzes PRIVATE k568-luzes_core)
 
-# The tests load the real Main.qml, so they carry the resources too.
+# Os testes carregam o Main.qml de verdade, então também levam os recursos.
 enable_testing()
 add_executable(k568-luzes_tests tests/k568-luzes_tests.cpp src/resources.qrc)
 target_link_libraries(k568-luzes_tests PRIVATE k568-luzes_core Qt6::Test)
 add_test(NAME k568-luzes_tests COMMAND k568-luzes_tests)
 set_tests_properties(k568-luzes_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-# `cmake --install build --prefix ~/.local` puts the app in the launcher
-# before it is packaged; a package installs the same files under /usr.
+# `cmake --install build --prefix ~/.local` (feito pelo `make gui`) põe o app no menu.
 include(GNUInstallDirs)
 install(TARGETS k568-luzes RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES share/k568-luzes.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

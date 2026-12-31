@@ -8,12 +8,10 @@
 #include <QTimer>
 #include <QTranslator>
 
-// Follows the language picked under Omarchy's Setup > Region > Language. Catalogs are
-// flat JSON objects from English source text to translation, one per Omarchy
-// language code (i18n/da.json, i18n/pt-BR.json), so QML keeps plain
-// qsTr("Save") and C++ keeps tr("Save"). A counted string,
-// qsTr("%n clips", "", count), maps to an object of plural forms keyed by
-// CLDR category ({"one": "%n klip", "other": "%n klip"}).
+// Acompanha o idioma escolhido no Omarchy. Cada catálogo é um JSON que liga o texto em
+// inglês à tradução (i18n/pt-BR.json), então o QML usa só qsTr("Save") e o C++, tr("Save").
+// Um texto com contagem, qsTr("%n clips", "", count), aponta para as formas de plural do
+// idioma ({"one": ..., "other": ...}).
 class Translator : public QTranslator {
     Q_OBJECT
     Q_PROPERTY(QString language READ language NOTIFY changed)
@@ -40,15 +38,15 @@ private:
 
     QString m_languageFile;
     QString m_catalogDirectory;
-    // A translation, and the language whose catalog it came from, so a
-    // counted string falling back to English takes English plural rules.
+    // Uma tradução e o idioma de onde ela veio. Assim, um texto que caiu para o inglês usa
+    // as regras de plural do inglês.
     struct Entry {
         QJsonValue value;
         QString language;
     };
 
-    // translate() also runs on worker threads (an app's background errors),
-    // while a language switch replaces the catalog on the GUI thread.
+    // translate() pode ser chamada de outra thread enquanto o catálogo é trocado; a trava
+    // evita que uma leia pela metade o que a outra escreve.
     mutable QReadWriteLock m_lock;
     QString m_language;
     QHash<QString, Entry> m_strings;

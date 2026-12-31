@@ -3,22 +3,25 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// Shade square, hue bar, hex field and ready-made colors. `picked` fires only
-// when the user changes the color, never when it is shown from outside.
+// Seletor de cor: quadro de tons, barra de matiz, campo com o código e cores prontas. O
+// sinal `picked` só é emitido quando a pessoa muda a cor, nunca quando ela muda por fora.
 RowLayout {
     id: picker
 
-    property string color: ""          // rrggbb, or empty when unknown
+    property string color: ""          // rrggbb, ou vazio se desconhecida
     signal picked(string color)
     readonly property bool typing: hex.activeFocus
 
-    // Kept apart from the color, or grey would lose its hue under the mouse.
+    // A cor em HSV: matiz (0 a 1, a volta no arco-íris), saturação e brilho. Fica separada
+    // do código RGB porque um cinza não tem matiz, e a barra pularia para o vermelho
+    // enquanto a pessoa arrasta.
     property real hue: 0
     property real saturation: 0
     property real value: 0
     spacing: 16
 
     function hexOf(c) { return c.toString().slice(-6) }
+    // Leva os controles até a cor vinda de fora.
     function show() {
         if (color === "" || color === hexOf(Qt.hsva(hue, saturation, value, 1)))
             return
@@ -39,6 +42,8 @@ RowLayout {
         Layout.fillHeight: true
         Layout.minimumWidth: 120
         color: Qt.hsva(picker.hue, 1, 1, 1)
+        // Dois degradês sobre a cor pura: branco da esquerda (menos saturação) e preto de baixo
+        // (menos brilho).
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
@@ -104,7 +109,8 @@ RowLayout {
             preventStealing: true
             function touch(mouse) {
                 picker.hue = Math.max(0, Math.min(0.999, mouse.y / height))
-                // From black, grey or an unknown color, a hue alone shows nothing.
+                // A partir do preto, do cinza ou de uma cor desconhecida, mudar só o matiz
+                // não apareceria.
                 if (picker.saturation === 0 || picker.value === 0)
                     picker.saturation = picker.value = 1
                 picker.choose()
@@ -132,7 +138,7 @@ RowLayout {
                 focus = false
             }
             Keys.onEscapePressed: focus = false
-            // Typing breaks the binding, so leaving the field restores it.
+            // Digitar desfaz a ligação do campo com a cor; ao sair dele, ela é refeita.
             onActiveFocusChanged: if (!activeFocus) text = Qt.binding(() => picker.color)
         }
         GridLayout {

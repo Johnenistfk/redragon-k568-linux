@@ -7,7 +7,7 @@
 #include <memory>
 
 namespace {
-constexpr int noPermission = 2;   // k568's exit code when it needs root
+constexpr int noPermission = 2;   // código de saída do k568 quando falta permissão
 const QString off = QStringLiteral("desligada");
 
 QJsonObject groupOf(const QJsonObject &from, int group) {
@@ -17,18 +17,21 @@ QJsonObject groupOf(const QJsonObject &from, int group) {
 
 Backend::Backend(const QString &command, const QString &pkexec, QObject *parent)
     : QObject(parent), m_command(command), m_pkexec(pkexec) {
-    // Only root-owned places: pkexec runs this file as root.
+    // Só procura em pastas do root, porque o pkexec executa este arquivo como root.
     if (m_command.isEmpty())
         m_command = QFile::exists("/usr/local/bin/k568") ? "/usr/local/bin/k568" : "/usr/bin/k568";
 }
 
+// Executa o k568 sem travar a janela. O QProcess devolve o controle na hora e avisa por um
+// sinal quando o comando termina; aí a função `done` recebe o código de saída e os textos.
 void Backend::run(const QStringList &arguments, Done done) {
     m_busy = true;
     m_error.clear();
     emit changed();
 
     auto *process = new QProcess(this);
-    // Closing the window in the middle of a write must not cut it short.
+    // Enquanto existir, o app não termina: fechar a janela no meio de uma gravação não pode
+    // interrompê-la.
     auto lock = std::make_shared<QEventLoopLocker>();
     auto finish = [this, process, lock, done](int code) {
         m_busy = false;
@@ -49,6 +52,7 @@ void Backend::run(const QStringList &arguments, Done done) {
         process->start(m_command, arguments);
 }
 
+// Guarda a mensagem de erro para a janela mostrar.
 void Backend::fail(const QString &error) {
     m_error = error.trimmed();
     if (m_error.startsWith("k568: "))
@@ -57,6 +61,7 @@ void Backend::fail(const QString &error) {
         m_error = tr("The k568 command failed.");
 }
 
+// Lê o estado do teclado com `k568 json`. O código de saída decide o que a janela mostra.
 void Backend::load() {
     if (m_busy)
         return;
@@ -68,7 +73,8 @@ void Backend::load() {
         return;
     }
     run({"json"}, [this](int code, const QByteArray &out, const QByteArray &err) {
-        // pkexec answers 126 when the prompt is dismissed, 127 when refused.
+        // O pkexec devolve 126 se a pessoa fechou o pedido de senha e 127 se não foi
+        // autorizada.
         if (code == noPermission || (m_elevated && (code == 126 || code == 127))) {
             m_elevated = false;
             m_state = "locked";
@@ -90,6 +96,7 @@ void Backend::load() {
     });
 }
 
+// Lê de novo, agora com pedido de senha. Daí em diante, todo comando passa pelo pkexec.
 void Backend::unlock() {
     if (m_busy)
         return;
@@ -97,7 +104,7 @@ void Backend::unlock() {
     load();
 }
 
-// The keyboard's mode as the window now has it.
+// O estado do teclado, como a janela o tem agora.
 QJsonObject Backend::current() const {
     QJsonObject now = m_edited;
     now["modo"] = m_perKey ? QString("jogo") : m_effect;
@@ -106,6 +113,7 @@ QJsonObject Backend::current() const {
     return now;
 }
 
+// Há algo a aplicar? Compara o conteúdo, então desfazer uma mudança conta como "nada mudou".
 bool Backend::dirty() const {
     return m_state == "ready" && current() != m_saved;
 }
@@ -141,6 +149,8 @@ void Backend::selectEffect(const QString &name) {
     emit changed();
 }
 
+// Um QJsonArray devolve cópias. Para mudar um item, é preciso tirar, alterar e pôr de volta,
+// aqui e nas funções abaixo.
 void Backend::set(const QString &key, const QVariant &value) {
     const int i = effectIndex(m_effect);
     if (m_busy || i < 0)
@@ -216,11 +226,14 @@ void Backend::undo() {
     emit changed();
 }
 
+// Compara o editado com o salvo e monta a linha de comando só com o que mudou. Exemplo:
+//   k568 luz fixo --brilho 1 --cor 00ff80
+// O estado salvo só é trocado se o comando der certo; se falhar, a mudança continua pendente.
 void Backend::apply() {
     if (m_busy || !dirty())
         return;
     QStringList arguments;
-    QJsonObject applied = m_saved;   // what the keyboard holds once this works
+    QJsonObject applied = m_saved;   // o que o teclado terá se der certo
     applied["modo"] = current().value("modo");
 
     if (m_perKey) {
@@ -229,12 +242,12 @@ void Backend::apply() {
         arguments << "jogo" << QString::number(m_group);
         applied["grupo"] = m_group;
         if (colors != groupOf(m_saved, m_group).value("cores").toObject()) {
-            // Every key goes along, so the keyboard ends up as the window shows
-            // it even where its earlier colors weren't known.
+            // Todas as teclas vão juntas. Assim o teclado fica igual à janela, mesmo onde
+            // as cores de antes eram desconhecidas.
             for (auto it = colors.begin(); it != colors.end(); ++it)
                 arguments << it.key() << it.value().toString();
             QJsonArray groups = applied.value("grupos").toArray();
-            // Groups are written in pairs: 1 and 2, 3 and 4, 5 alone.
+            // Os grupos são gravados em pares: 1 e 2, 3 e 4, e o 5 sozinho.
             for (int i = (m_group - 1) / 2 * 2; i < (m_group - 1) / 2 * 2 + 2 && i < groups.size(); ++i) {
                 QJsonObject saved = groups[i].toObject();
                 saved["conhecido"] = true;
@@ -253,7 +266,7 @@ void Backend::apply() {
             for (const QString key : {"velocidade", "brilho"})
                 if (effect.value(key) != saved.value(key))
                     arguments << "--" + key << QString::number(effect.value(key).toInt());
-            // A color that was never read is left alone unless one was chosen.
+            // Uma cor desconhecida só é trocada se a pessoa escolher outra.
             if (effect.value("colorido").toBool() && !saved.value("colorido").toBool())
                 arguments << "--cor" << "colorido";
             else if (!effect.value("colorido").toBool() && !effect.value("cor").toString().isEmpty()
@@ -268,7 +281,7 @@ void Backend::apply() {
     run(arguments, [this, applied](int code, const QByteArray &, const QByteArray &err) {
         if (code == 0) {
             m_saved = applied;
-            // The other group of the pair became known along with this one.
+            // O outro grupo do par também passou a ser conhecido.
             QJsonArray groups = m_edited.value("grupos").toArray();
             for (int i = 0; i < groups.size(); ++i) {
                 QJsonObject group = groups[i].toObject();

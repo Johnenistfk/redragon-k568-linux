@@ -9,8 +9,9 @@
 #include <QTimer>
 #include <QVariantMap>
 
-// Follows the Omarchy theme live: its whole palette, whether it is light or
-// dark, and Hyprland's window rounding as radius.
+// Acompanha o tema do Omarchy ao vivo: a paleta inteira, se ele é claro ou escuro e o
+// arredondamento das janelas do Hyprland (radius). Cada Q_PROPERTY pode ser lida no QML; o
+// sinal changed avisa a tela para se redesenhar.
 class Theme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
@@ -22,7 +23,7 @@ class Theme : public QObject {
     Q_PROPERTY(int radius READ radius NOTIFY changed)
 
 public:
-    // Tests pass a temp directory, a fake hyprctl, and their own event socket.
+    // Os testes passam uma pasta temporária, um hyprctl falso e um socket próprio.
     explicit Theme(const QString &currentDirectory = {}, QObject *parent = nullptr, const QString &hyprctl = {},
                    const QString &hyprlandEvents = {});
     ~Theme() override;

@@ -3,7 +3,8 @@
 # make install     instala o comando em /usr/local/bin (use com sudo)
 # make gui         compila e instala a interface gráfica (sem sudo)
 # make check-gui   roda os testes da interface gráfica
-# make uninstall   desfaz o make install
+# make uninstall   desfaz o make install (use com sudo)
+# make uninstall-gui   desfaz o make gui (sem sudo)
 # make clean       apaga os arquivos compilados
 
 # -Wall e -Wextra ligam os avisos do compilador, que apontam erros comuns.
@@ -37,7 +38,14 @@ uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/k568
 	rm -f $(DESTDIR)/usr/share/polkit-1/actions/org.k568.policy
 
+uninstall-gui:
+	rm -f $(HOME)/.local/bin/k568-luzes
+	rm -f $(HOME)/.local/share/applications/k568-luzes.desktop
+	rm -f $(HOME)/.local/share/icons/hicolor/scalable/apps/k568-luzes.svg
+	rm -rf $(HOME)/.local/share/licenses/k568-luzes
+
 clean:
 	rm -f k568 teste
+	rm -rf gui/build
 
-.PHONY: check gui check-gui install uninstall clean
+.PHONY: check gui check-gui install uninstall uninstall-gui clean

@@ -279,6 +279,11 @@ static long numero(const char *s, long min, long max, const char *oque)
     return v;
 }
 
+/*
+ * Converte "ff8000" em três bytes. strtoul() com base 16 devolve 0xff8000; o
+ * deslocamento (>>) traz cada par de dígitos para o fim do número, e guardar
+ * num uint8_t descarta o resto.
+ */
 static void ler_cor(const char *s, uint8_t rgb[3])
 {
     if (*s == '#')
@@ -299,6 +304,7 @@ static const struct tecla *achar_tecla(const char *nome)
     return NULL;
 }
 
+/* O mesmo, mas uma tecla que não existe encerra o programa. */
 static const struct tecla *exigir_tecla(const char *nome)
 {
     const struct tecla *t = achar_tecla(nome);
@@ -319,6 +325,7 @@ static uint8_t achar_hid(const char *nome)
     return 0;
 }
 
+/* O caminho inverso de achar_hid(). */
 static const char *nome_hid(uint8_t hid)
 {
     for (size_t i = 0; i < N_TECLAS; i++)
@@ -479,6 +486,8 @@ static void enviar_bloco(uint8_t cmd, uint8_t pagina, const uint8_t *dados,
     dormir_ms(40);       /* tempo para o teclado gravar na memória */
 }
 
+/* Grava e lê de volta: só dá certo se o teclado devolver o que mandamos. As
+ * cores e as macros não têm essa conferência, porque não sabemos lê-las. */
 static void gravar_perfil(const uint8_t *perfil)
 {
     uint8_t lido[TAM_DADOS];
@@ -546,6 +555,7 @@ static void salvar_arquivo(const char *cam, const void *dados, size_t tam)
     }
 }
 
+/* As cores de fábrica, usadas enquanto não há nada gravado por nós. */
 static void estado_inicial(struct estado *e)
 {
     static const uint8_t padrao[N_CORES][3] = {
@@ -590,6 +600,8 @@ static void salvar_estado(const struct estado *e)
     salvar_arquivo(cam, e, sizeof *e);
 }
 
+/* Só o que dá para ler do teclado; cores e macros ficam de fora. O "mágico" no
+ * começo do arquivo permite recusar um arquivo que não seja backup. */
 struct backup {
     uint8_t magico[8];
     uint8_t perfil[TAM_DADOS];
@@ -895,6 +907,10 @@ static void preparar_perfil(uint8_t p[TAM_DADOS])
 
 /* ---------- comandos ---------- */
 
+/*
+ * Todas as funções cmd_* têm os mesmos parâmetros, para caberem na tabela
+ * "comandos" no fim do arquivo: a quantidade de argumentos e a lista deles.
+ */
 static void cmd_info(int n, char **a)
 {
     uint8_t p[TAM_DADOS];
@@ -975,6 +991,11 @@ static void cmd_json(int n, char **a)
     printf("]}\n");
 }
 
+/*
+ * Muda o efeito. Só os campos pedidos são alterados: o resto do perfil volta ao
+ * teclado como foi lido. Dois ajustes dividem cada byte, 4 bits para cada um:
+ * "& 0x0f" preserva a metade baixa e "<< 4" leva o valor novo para a alta.
+ */
 static void cmd_luz(int n, char **a)
 {
     uint8_t p[TAM_DADOS], d[TAM_DADOS];
@@ -1029,6 +1050,7 @@ static void cmd_luz(int n, char **a)
     gravar_perfil(p);
 }
 
+/* Uma cor por tecla. Os argumentos vêm em pares: tecla, cor, tecla, cor... */
 static void cmd_jogo(int n, char **a)
 {
     uint8_t p[TAM_DADOS], d[TAM_DADOS];
@@ -1078,6 +1100,7 @@ static void cmd_teclas(int n, char **a)
     }
 }
 
+/* Lê a tabela inteira, troca os 4 bytes de uma tecla e grava tudo de volta. */
 static void mudar_tecla(const char *nome, const char *acao, bool com_fn)
 {
     uint8_t mapa[TAM_DADOS], cod[4];
@@ -1198,6 +1221,10 @@ static const char ajuda[] =
 "\n"
 "  --simular                     mostra os pacotes sem gravar no teclado\n";
 
+/*
+ * Cada comando é uma linha desta tabela, com um ponteiro para a função que o
+ * executa. Para criar um comando novo, basta escrever a função e pôr uma linha.
+ */
 static const struct {
     const char *nome;
     int min, max;                /* quantidade de argumentos aceita */

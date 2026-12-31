@@ -7,21 +7,23 @@
 #include <QVariantMap>
 #include <functional>
 
-// What the window shows and changes. The k568 command does the talking to the
-// keyboard; this runs it, with a password prompt (pkexec) when it needs one.
-// Nothing reaches the keyboard before apply().
+// O que a janela mostra e muda. Quem fala com o teclado é o comando k568; esta classe o
+// executa, com pedido de senha (pkexec) quando precisa. Nada chega ao teclado antes de
+// apply(). Q_PROPERTY é um valor que o QML lê; Q_INVOKABLE é uma função que ele pode
+// chamar; e o sinal changed avisa a tela de que algo mudou.
 class Backend : public QObject {
     Q_OBJECT
-    // "loading", "locked" (needs the password), "failed" or "ready".
+    // "loading" (lendo), "locked" (precisa da senha), "failed" (falhou) ou "ready"
+    // (pronto).
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(bool dirty READ dirty NOTIFY changed)
-    // The names of the effects, as k568 calls them, plus "desligada" for off.
+    // Os nomes dos efeitos, como o k568 os chama, mais "desligada".
     Q_PROPERTY(QStringList effects READ effects NOTIFY changed)
-    // The effect being edited: nome, velocidade, brilho, tem_cor, colorido, cor.
+    // O efeito em edição: nome, velocidade, brilho, tem_cor, colorido, cor.
     Q_PROPERTY(QVariantMap effect READ effect NOTIFY changed)
-    // True on the page that gives each key its own color.
+    // Verdadeiro na página que dá uma cor a cada tecla.
     Q_PROPERTY(bool perKey READ perKey WRITE setPerKey NOTIFY changed)
     Q_PROPERTY(int group READ group WRITE setGroup NOTIFY changed)
     Q_PROPERTY(bool groupKnown READ groupKnown NOTIFY changed)
@@ -29,7 +31,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
 
 public:
-    // Tests pass a fake k568 and a fake pkexec.
+    // Os testes passam um k568 e um pkexec falsos.
     explicit Backend(const QString &command = {}, const QString &pkexec = "pkexec", QObject *parent = nullptr);
 
     QString state() const { return m_state; }
@@ -50,10 +52,10 @@ public:
     Q_INVOKABLE void unlock();
     Q_INVOKABLE void apply();
     Q_INVOKABLE void selectEffect(const QString &name);
-    // One setting of the selected effect: velocidade, brilho, colorido or cor.
+    // Um ajuste do efeito escolhido: velocidade, brilho, colorido ou cor.
     Q_INVOKABLE void set(const QString &key, const QVariant &value);
-    // Paints one key, or every key for "todas". A drag is one undo step: it
-    // calls beginPaint() once and paint() for each key it crosses.
+    // Pinta uma tecla, ou todas com "todas". Arrastar conta como um só passo do desfazer:
+    // chama beginPaint() uma vez e paint() para cada tecla no caminho.
     Q_INVOKABLE void beginPaint();
     Q_INVOKABLE void paint(const QString &key, const QString &color);
     Q_INVOKABLE void undo();
@@ -74,8 +76,7 @@ private:
     QString m_state = "loading";
     bool m_busy = false;
     QString m_error;
-    // The keyboard's own state, and the edited one. They differ while there is
-    // something to apply.
+    // O estado do teclado e o editado na janela. Se forem diferentes, há algo a aplicar.
     QJsonObject m_saved;
     QJsonObject m_edited;
     QString m_effect;

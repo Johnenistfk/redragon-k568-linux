@@ -1,13 +1,12 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The K568 as it sits on the desk, lit by its own colors. It is a drawing of a
-// real object, so it stays black on a light theme and left to right in every
-// language.
+// Desenho do K568, iluminado pelas próprias cores. Como representa um objeto real, continua
+// preto num tema claro e da esquerda para a direita em qualquer idioma.
 Item {
     id: board
 
-    // The color of each key by name. A key not in it has an unknown color.
+    // A cor de cada tecla, pelo nome. Se a tecla não estiver aqui, a cor é desconhecida.
     property var colors: ({})
     property bool paintable: false
     signal strokeStarted()
@@ -16,8 +15,8 @@ Item {
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
 
-    // Sizes are in key widths. The case goes past the keys by these much, and
-    // the cable comes out above it.
+    // As medidas são em larguras de tecla, então o desenho cresce com a janela. Aqui, o
+    // quanto a carcaça passa das teclas e o cabo passa da carcaça.
     readonly property real side: 0.5
     readonly property real above: 1.05
     readonly property real below: 0.8
@@ -34,8 +33,8 @@ Item {
         "ponto_virgula": ":", "barra": "?"
     })
 
-    // One row a line: where it starts, then name, cap and width of each key,
-    // in key widths. A number alone is a gap.
+    // Cada linha: onde ela começa na vertical e, depois, nome, legenda e largura de cada
+    // tecla. Um número sozinho é um espaço vazio. Os nomes são os de `k568 nomes`.
     readonly property var rows: [
         [0, "esc", "Esc", 1, 1, "f1", "F1", 1, "f2", "F2", 1, "f3", "F3", 1, "f4", "F4", 1, 0.5,
          "f5", "F5", 1, "f6", "F6", 1, "f7", "F7", 1, "f8", "F8", 1, 0.5,
@@ -57,6 +56,7 @@ Item {
          "altgr", "AltGr", 1.25, "fn", "Fn", 1.25, "menu", "☰", 1.25, "ctrl_dir", "Ctrl", 1.25, 0.25,
          "esquerda", "←", 1, "baixo", "↓", 1, "direita", "→", 1]
     ]
+    // As linhas acima, convertidas numa lista de teclas com posição e tamanho.
     readonly property var keys: {
         const all = []
         for (const row of rows) {
@@ -71,21 +71,22 @@ Item {
                 }
             }
         }
-        // Enter is the one key that takes two rows.
+        // O Enter é a única tecla que ocupa duas linhas.
         all.push({ name: "enter", cap: "⏎", x: 13.75, y: 2.25, w: 1.25, h: 2 })
         return all
     }
 
+    // Qual tecla está neste ponto da tela, ou "" se nenhuma.
     function keyAt(px, py) {
         const x = (px - desk.x - area.x) / unit, y = (py - desk.y - area.y) / unit
         for (const key of keys)
             if (x >= key.x && x < key.x + key.w && y >= key.y && y < key.y + key.h)
                 return key.name
-        // The upper half of Enter reaches a little further left.
+        // A metade de cima do Enter avança um pouco para a esquerda.
         return x >= 13.5 && x < 13.75 && y >= 2.25 && y < 3.25 ? "enter" : ""
     }
 
-    // One keycap: a dark skirt, a lighter top, and the edge that catches light.
+    // Uma tecla: base escura, topo mais claro e a borda que pega a luz.
     component Cap: Rectangle {
         id: cap
         property color glow: "transparent"
@@ -109,8 +110,9 @@ Item {
         }
     }
 
-    // Enter's outline: an upside-down L whose upper arm reaches left by `arm`
-    // and is `armHeight` tall, with every corner rounded by r.
+    // O contorno do Enter, um "L" de cabeça para baixo: a parte de cima avança `arm` para a
+    // esquerda e tem `armHeight` de altura. Todo canto tem raio r. O texto usa os comandos
+    // de caminho do SVG: M move, L traça uma reta, A um arco e Z fecha.
     function enterPath(x, y, w, h, arm, armHeight, r) {
         const left = x - arm, right = x + w, low = y + h, step = y + armHeight
         const turn = (clockwise, tx, ty) => `A ${r} ${r} 0 0 ${clockwise} ${tx} ${ty} `
@@ -122,7 +124,7 @@ Item {
              + `L ${left} ${y + r} ` + turn(1, left + r, y) + "Z"
     }
 
-    // The same cap in Enter's shape. The sizes match Cap's.
+    // A mesma tecla no formato do Enter, com as medidas de Cap.
     component EnterCap: Shape {
         id: enter
         property color glow: "transparent"
@@ -178,7 +180,7 @@ Item {
         height: board.tall * board.unit
         anchors.centerIn: parent
 
-        Rectangle {   // the cable
+        Rectangle {   // o cabo
             anchors.horizontalCenter: caseBody.horizontalCenter
             anchors.horizontalCenterOffset: -board.unit * 1.6
             width: board.unit * 0.24
@@ -203,14 +205,14 @@ Item {
                 GradientStop { position: 0.00; color: "#2a2c30" }
                 GradientStop { position: 0.08; color: "#1d1e22" }
                 GradientStop { position: 0.92; color: "#141518" }
-                GradientStop { position: 0.925; color: "#26282c" }   // the front edge
+                GradientStop { position: 0.925; color: "#26282c" }   // a borda da frente
                 GradientStop { position: 1.00; color: "#0b0c0d" }
             }
 
             Screw { x: board.unit * 0.3; y: board.unit * 0.3 }
             Screw { x: parent.width - width - board.unit * 0.3; y: board.unit * 0.3 }
 
-            Rectangle {   // the badge
+            Rectangle {   // a plaquinha
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: board.unit * 0.17
                 width: board.unit * 2.1
@@ -229,7 +231,7 @@ Item {
                 }
             }
 
-            Repeater {   // Caps Lock and Scroll Lock lights
+            Repeater {   // luzes do Caps Lock e do Scroll Lock
                 model: ["A", "S"]
                 delegate: Row {
                     required property string modelData
@@ -253,7 +255,7 @@ Item {
             }
         }
 
-        Rectangle {   // the well the keys stand in
+        Rectangle {   // o rebaixo onde ficam as teclas
             x: area.x - board.unit * 0.12
             y: area.y - board.unit * 0.12
             width: area.width + board.unit * 0.24
@@ -269,16 +271,16 @@ Item {
             width: 18.25 * board.unit
             height: 6.25 * board.unit
 
-            // The light that escapes around each key, all of it below every
-            // cap so that no key is washed over by its neighbor's.
+            // A luz que escapa em volta de cada tecla. Fica toda abaixo das teclas, para
+            // que a de uma não cubra a vizinha.
             Repeater {
-                // Enter's upper arm gives light too.
+                // A parte de cima do Enter também dá luz.
                 model: board.keys.concat([{ name: "enter", x: 13.5, y: 2.25, w: 0.5, h: 1 }])
                 delegate: Item {
                     id: halo
                     required property var modelData
                     readonly property color light: board.colors[modelData.name] || "transparent"
-                    // An unlit key gives none, and a dim one little.
+                    // Uma tecla apagada não dá luz, e uma escura dá pouca.
                     readonly property real strength: light.a * Math.max(light.r, light.g, light.b)
                     x: modelData.x * board.unit
                     y: modelData.y * board.unit
@@ -307,7 +309,7 @@ Item {
                     readonly property bool known: board.colors[modelData.name] !== undefined
                     readonly property color light: known ? board.colors[modelData.name] : "transparent"
                     readonly property bool lit: known && light.r + light.g + light.b > 0.02
-                    // Lifted a little, so pure blue still reads on black.
+                    // Um pouco mais clara, para o azul puro ser legível no preto.
                     readonly property color ink: lit ? Qt.tint(light, "#38ffffff") : known ? "#5d6067" : "#c9ccd2"
                     readonly property real gap: board.unit * 0.035
                     x: modelData.x * board.unit + gap
@@ -344,7 +346,7 @@ Item {
                             font.pixelSize: Math.max(6, board.unit * 0.3)
                         }
                     }
-                    Rectangle {   // the space bar's printed line
+                    Rectangle {   // o traço da barra de espaço
                         visible: key.modelData.name === "espaco"
                         anchors.centerIn: parent
                         width: board.unit * 0.9
@@ -357,6 +359,8 @@ Item {
         }
     }
 
+    // Uma só área de mouse para o teclado inteiro, em vez de uma por tecla: assim, dá para
+    // arrastar de uma tecla para outra sem soltar o botão.
     MouseArea {
         objectName: "painter"
         anchors.fill: parent
