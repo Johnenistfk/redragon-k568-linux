@@ -1,14 +1,14 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Shapes
 
-// The keyboard as it sits on the desk. It is a drawing of a real object, so it
-// stays left to right in every language.
+// The K568 as it sits on the desk, lit by its own colors. It is a drawing of a
+// real object, so it stays black on a light theme and left to right in every
+// language.
 Item {
     id: board
 
-    // The color of each key by name, and one for keys not in it.
+    // The color of each key by name. A key not in it has an unknown color.
     property var colors: ({})
-    property color unknown: "#808080"
     property bool paintable: false
     signal strokeStarted()
     signal painted(string key)
@@ -16,8 +16,23 @@ Item {
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
 
-    readonly property real unit: Math.min(width / 18.25, height / 6.25)
-    implicitHeight: width / 18.25 * 6.25
+    // Sizes are in key widths. The case goes past the keys by these much, and
+    // the cable comes out above it.
+    readonly property real side: 0.5
+    readonly property real above: 1.05
+    readonly property real below: 0.8
+    readonly property real cable: 0.35
+    readonly property real wide: 18.25 + 2 * side
+    readonly property real tall: cable + above + 6.25 + below
+    readonly property real unit: Math.min(width / wide, height / tall)
+    implicitHeight: width / wide * tall
+
+    readonly property var shifted: ({
+        "apostrofo": "\"", "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "¨", "7": "&", "8": "*",
+        "9": "(", "0": ")", "menos": "_", "igual": "+", "acento": "`", "abre_colchete": "{",
+        "fecha_colchete": "}", "til": "^", "barra_invertida": "|", "virgula": "<", "ponto": ">",
+        "ponto_virgula": ":", "barra": "?"
+    })
 
     // One row a line: where it starts, then name, cap and width of each key,
     // in key widths. A number alone is a gap.
@@ -62,43 +77,281 @@ Item {
     }
 
     function keyAt(px, py) {
-        const x = (px - area.x) / unit, y = (py - area.y) / unit
+        const x = (px - desk.x - area.x) / unit, y = (py - desk.y - area.y) / unit
         for (const key of keys)
             if (x >= key.x && x < key.x + key.w && y >= key.y && y < key.y + key.h)
                 return key.name
-        return ""
+        // The upper half of Enter reaches a little further left.
+        return x >= 13.5 && x < 13.75 && y >= 2.25 && y < 3.25 ? "enter" : ""
+    }
+
+    // One keycap: a dark skirt, a lighter top, and the edge that catches light.
+    component Cap: Rectangle {
+        id: cap
+        property color glow: "transparent"
+        radius: board.unit * 0.12
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#34363b" }
+            GradientStop { position: 1; color: "#0d0e10" }
+        }
+        Rectangle {
+            x: board.unit * 0.09
+            y: board.unit * 0.05
+            width: parent.width - 2 * x
+            height: parent.height - board.unit * 0.2
+            radius: board.unit * 0.1
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.tint("#2b2d32", Qt.alpha(cap.glow, cap.glow.a * 0.14)) }
+                GradientStop { position: 1; color: Qt.tint("#1c1d21", Qt.alpha(cap.glow, cap.glow.a * 0.10)) }
+            }
+            border.width: 1
+            border.color: Qt.alpha("#ffffff", 0.07)
+        }
+    }
+
+    // Enter's outline: an upside-down L whose upper arm reaches left by `arm`
+    // and is `armHeight` tall, with every corner rounded by r.
+    function enterPath(x, y, w, h, arm, armHeight, r) {
+        const left = x - arm, right = x + w, low = y + h, step = y + armHeight
+        const turn = (clockwise, tx, ty) => `A ${r} ${r} 0 0 ${clockwise} ${tx} ${ty} `
+        return `M ${left + r} ${y} L ${right - r} ${y} ` + turn(1, right, y + r)
+             + `L ${right} ${low - r} ` + turn(1, right - r, low)
+             + `L ${x + r} ${low} ` + turn(1, x, low - r)
+             + `L ${x} ${step + r} ` + turn(0, x - r, step)
+             + `L ${left + r} ${step} ` + turn(1, left, step - r)
+             + `L ${left} ${y + r} ` + turn(1, left + r, y) + "Z"
+    }
+
+    // The same cap in Enter's shape. The sizes match Cap's.
+    component EnterCap: Shape {
+        id: enter
+        property color glow: "transparent"
+        readonly property real u: board.unit
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: -1
+            fillGradient: LinearGradient {
+                y2: enter.height
+                GradientStop { position: 0; color: "#34363b" }
+                GradientStop { position: 1; color: "#0d0e10" }
+            }
+            PathSvg {
+                path: board.enterPath(0, 0, enter.width, enter.height, 0.25 * enter.u, 0.93 * enter.u, 0.12 * enter.u)
+            }
+        }
+        ShapePath {
+            strokeWidth: 1
+            strokeColor: Qt.alpha("#ffffff", 0.07)
+            fillGradient: LinearGradient {
+                y2: enter.height
+                GradientStop { position: 0; color: Qt.tint("#2b2d32", Qt.alpha(enter.glow, enter.glow.a * 0.14)) }
+                GradientStop { position: 1; color: Qt.tint("#1c1d21", Qt.alpha(enter.glow, enter.glow.a * 0.10)) }
+            }
+            PathSvg {
+                path: board.enterPath(0.09 * enter.u, 0.05 * enter.u, enter.width - 0.18 * enter.u,
+                                      enter.height - 0.2 * enter.u, 0.25 * enter.u, 0.73 * enter.u, 0.1 * enter.u)
+            }
+        }
+    }
+
+    component Screw: Rectangle {
+        width: board.unit * 0.3
+        height: width
+        radius: width / 2
+        border.color: "#0a0a0b"
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#b9bcc2" }
+            GradientStop { position: 1; color: "#5b5e64" }
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width * 0.4
+            height: width
+            radius: width / 2
+            color: "#26272a"
+        }
     }
 
     Item {
-        id: area
-        width: 18.25 * board.unit
-        height: 6.25 * board.unit
+        id: desk
+        width: board.wide * board.unit
+        height: board.tall * board.unit
         anchors.centerIn: parent
 
-        Repeater {
-            model: board.keys
-            delegate: Rectangle {
-                required property var modelData
-                objectName: "key-" + modelData.name
-                readonly property color light: board.colors[modelData.name] || board.unknown
-                x: modelData.x * board.unit + 2
-                y: modelData.y * board.unit + 2
-                width: modelData.w * board.unit - 4
-                height: modelData.h * board.unit - 4
-                radius: Math.min(4, theme.radius)
-                color: light
-                // Keeps an unlit (black) key visible on a dark window.
-                border.color: Qt.alpha(theme.foreground, 0.25)
-                border.width: 1
+        Rectangle {   // the cable
+            anchors.horizontalCenter: caseBody.horizontalCenter
+            anchors.horizontalCenterOffset: -board.unit * 1.6
+            width: board.unit * 0.24
+            height: board.unit * (board.cable + 0.2)
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "#0e0f11" }
+                GradientStop { position: 0.4; color: "#4a4d53" }
+                GradientStop { position: 1; color: "#0e0f11" }
+            }
+        }
 
-                Label {
+        Rectangle {
+            id: caseBody
+            y: board.cable * board.unit
+            width: parent.width
+            height: parent.height - y
+            radius: board.unit * 0.3
+            border.width: 1
+            border.color: "#3d4046"
+            gradient: Gradient {
+                GradientStop { position: 0.00; color: "#2a2c30" }
+                GradientStop { position: 0.08; color: "#1d1e22" }
+                GradientStop { position: 0.92; color: "#141518" }
+                GradientStop { position: 0.925; color: "#26282c" }   // the front edge
+                GradientStop { position: 1.00; color: "#0b0c0d" }
+            }
+
+            Screw { x: board.unit * 0.3; y: board.unit * 0.3 }
+            Screw { x: parent.width - width - board.unit * 0.3; y: board.unit * 0.3 }
+
+            Rectangle {   // the badge
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: board.unit * 0.17
+                width: board.unit * 2.1
+                height: board.unit * 0.62
+                radius: board.unit * 0.08
+                color: "#101114"
+                border.color: "#8d9198"
+                border.width: Math.max(1, board.unit * 0.03)
+                Text {
                     anchors.centerIn: parent
-                    text: modelData.cap
-                    font.pixelSize: Math.max(8, board.unit * 0.27)
-                    // The see-through "unknown" shows the window behind it.
-                    color: parent.light.a < 1 ? theme.foreground
-                         : 0.299 * parent.light.r + 0.587 * parent.light.g + 0.114 * parent.light.b > 0.55
-                           ? "#000000" : "#ffffff"
+                    text: "K568"
+                    color: "#e3e5e9"
+                    font.pixelSize: Math.max(6, board.unit * 0.34)
+                    font.bold: true
+                    font.letterSpacing: board.unit * 0.08
+                }
+            }
+
+            Repeater {   // Caps Lock and Scroll Lock lights
+                model: ["A", "S"]
+                delegate: Row {
+                    required property string modelData
+                    required property int index
+                    x: board.unit * (15.7 + index * 1.2)
+                    y: board.unit * 0.38
+                    spacing: board.unit * 0.1
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: board.unit * 0.12
+                        height: width
+                        radius: width / 2
+                        color: "#4b4e54"
+                    }
+                    Text {
+                        text: modelData
+                        color: "#777a81"
+                        font.pixelSize: Math.max(5, board.unit * 0.22)
+                    }
+                }
+            }
+        }
+
+        Rectangle {   // the well the keys stand in
+            x: area.x - board.unit * 0.12
+            y: area.y - board.unit * 0.12
+            width: area.width + board.unit * 0.24
+            height: area.height + board.unit * 0.24
+            radius: board.unit * 0.16
+            color: "#090a0b"
+        }
+
+        Item {
+            id: area
+            x: board.side * board.unit
+            y: (board.cable + board.above) * board.unit
+            width: 18.25 * board.unit
+            height: 6.25 * board.unit
+
+            // The light that escapes around each key, all of it below every
+            // cap so that no key is washed over by its neighbor's.
+            Repeater {
+                // Enter's upper arm gives light too.
+                model: board.keys.concat([{ name: "enter", x: 13.5, y: 2.25, w: 0.5, h: 1 }])
+                delegate: Item {
+                    id: halo
+                    required property var modelData
+                    readonly property color light: board.colors[modelData.name] || "transparent"
+                    // An unlit key gives none, and a dim one little.
+                    readonly property real strength: light.a * Math.max(light.r, light.g, light.b)
+                    x: modelData.x * board.unit
+                    y: modelData.y * board.unit
+                    width: modelData.w * board.unit
+                    height: modelData.h * board.unit
+                    visible: strength > 0
+                    Repeater {
+                        model: [[0.10, 0.12], [0.04, 0.25], [-0.01, 0.65]]
+                        delegate: Rectangle {
+                            required property var modelData
+                            anchors.fill: parent
+                            anchors.margins: -modelData[0] * board.unit
+                            radius: board.unit * 0.18
+                            color: Qt.alpha(halo.light, modelData[1] * halo.strength)
+                        }
+                    }
+                }
+            }
+
+            Repeater {
+                model: board.keys
+                delegate: Item {
+                    id: key
+                    required property var modelData
+                    objectName: "key-" + modelData.name
+                    readonly property bool known: board.colors[modelData.name] !== undefined
+                    readonly property color light: known ? board.colors[modelData.name] : "transparent"
+                    readonly property bool lit: known && light.r + light.g + light.b > 0.02
+                    // Lifted a little, so pure blue still reads on black.
+                    readonly property color ink: lit ? Qt.tint(light, "#38ffffff") : known ? "#5d6067" : "#c9ccd2"
+                    readonly property real gap: board.unit * 0.035
+                    x: modelData.x * board.unit + gap
+                    y: modelData.y * board.unit + gap
+                    width: modelData.w * board.unit - 2 * gap
+                    height: modelData.h * board.unit - 2 * gap
+
+                    Cap {
+                        anchors.fill: parent
+                        visible: key.modelData.name !== "enter"
+                        glow: key.lit ? key.light : "transparent"
+                    }
+                    Loader {
+                        anchors.fill: parent
+                        active: key.modelData.name === "enter"
+                        sourceComponent: EnterCap { glow: key.lit ? key.light : "transparent" }
+                    }
+
+                    Row {
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: -board.unit * 0.05
+                        spacing: board.unit * 0.12
+                        Text {
+                            text: key.modelData.cap
+                            color: key.ink
+                            font.bold: true
+                            font.pixelSize: Math.max(6, board.unit * (text.length > 1 ? 0.24 : 0.36))
+                        }
+                        Text {
+                            visible: text !== ""
+                            text: board.shifted[key.modelData.name] || ""
+                            color: Qt.alpha(key.ink, 0.75)
+                            font.bold: true
+                            font.pixelSize: Math.max(6, board.unit * 0.3)
+                        }
+                    }
+                    Rectangle {   // the space bar's printed line
+                        visible: key.modelData.name === "espaco"
+                        anchors.centerIn: parent
+                        width: board.unit * 0.9
+                        height: Math.max(1, board.unit * 0.06)
+                        radius: height / 2
+                        color: key.ink
+                    }
                 }
             }
         }

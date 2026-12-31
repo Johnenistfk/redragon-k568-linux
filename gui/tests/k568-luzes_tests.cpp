@@ -555,7 +555,7 @@ private slots:
         // An effect's color: pick, apply with the keyboard.
         QTest::keyClick(window, Qt::Key_Space);   // nothing to apply yet
         click("swatch-00ffff");
-        QCOMPARE(find("key-a")->property("color").value<QColor>(), QColor("#00ffff"));
+        QCOMPARE(find("key-a")->property("light").value<QColor>(), QColor("#00ffff"));
         QTest::keyClick(window, Qt::Key_Space);
         QTRY_VERIFY(!backend.busy());
         QCOMPARE(fake.calls().mid(1), QStringList("luz fixo --cor 00ffff"));

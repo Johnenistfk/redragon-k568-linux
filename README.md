@@ -7,9 +7,9 @@ funções das teclas e macros. O programa oficial só funciona no Windows.
 - Não fica rodando: a configuração é gravada no próprio teclado
 
 > **Estado:** testado no teclado real: leitura, backup, restauração, efeitos,
-> brilho e troca de função de uma tecla. **Ainda não testados nele:** `--cor`,
-> cores por tecla (`jogo`), macros e funções com Fn. Esses pacotes conferem com os
-> do programa original num emulador.
+> brilho, cores e troca de função de uma tecla. **Ainda não testados nele:**
+> macros e funções com Fn. Esses pacotes conferem com os do programa original num
+> emulador.
 
 **Quer estudar o projeto?** Comece pelos comentários de `k568.c` e veja
 [como o teclado se comunica](docs/PROTOCOLO.md).

@@ -5,10 +5,10 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 1000
-    height: 760
+    width: 1040
+    height: 860
     minimumWidth: 820
-    minimumHeight: 660
+    minimumHeight: 740
     visible: true
     title: qsTr("K568 Lights")
     color: theme.background
@@ -172,26 +172,12 @@ ApplicationWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
+            anchors.margins: 20
             visible: win.ready
             enabled: !backend.busy
             spacing: 16
 
-            RowLayout {
-                spacing: 8
-                Choice {
-                    objectName: "pageEffects"
-                    text: qsTr("Effects")
-                    current: !backend.perKey
-                    onChosen: backend.perKey = false
-                }
-                Choice {
-                    objectName: "pageKeys"
-                    text: qsTr("Key by key")
-                    current: backend.perKey
-                    onChosen: backend.perKey = true
-                }
-            }
+            Item { Layout.fillHeight: true; Layout.preferredHeight: 0 }
 
             Keyboard {
                 id: keyboard
@@ -205,128 +191,30 @@ ApplicationWindow {
                 Layout.maximumHeight: implicitHeight
                 paintable: backend.perKey && !backend.busy
                 colors: backend.perKey ? win.groupColors() : win.effectColors()
-                unknown: Qt.alpha(theme.foreground, 0.12)
                 onStrokeStarted: backend.beginPaint()
                 onPainted: key => backend.paint(key, win.brush)
             }
 
-            Flow {
-                Layout.fillWidth: true
-                visible: !backend.perKey
-                spacing: 8
-                Repeater {
-                    model: backend.effects
-                    delegate: Choice {
-                        required property string modelData
-                        objectName: "effect-" + modelData
-                        text: win.effectNames[modelData] || modelData
-                        current: win.effect.nome === modelData
-                        onChosen: backend.selectEffect(modelData)
-                    }
-                }
-            }
-
+            // What to change, and whether the keyboard has it yet.
             RowLayout {
-                visible: backend.perKey
+                Layout.fillWidth: true
                 spacing: 8
-                Label { text: qsTr("Color set") }
-                Repeater {
-                    model: 5
-                    delegate: Choice {
-                        required property int index
-                        objectName: "group-" + (index + 1)
-                        implicitWidth: 40
-                        text: (index + 1).toLocaleString(Qt.locale(), "f", 0)
-                        current: backend.group === index + 1
-                        onChosen: backend.group = index + 1
-                    }
-                }
-                Item { Layout.preferredWidth: 16 }
-                Choice { objectName: "paintAll"; text: qsTr("Paint every key"); onChosen: win.paintAll() }
                 Choice {
-                    text: qsTr("Undo")
-                    opacity: backend.canUndo ? 1 : 0.4
-                    onChosen: backend.undo()
+                    objectName: "pageEffects"
+                    text: qsTr("Effects")
+                    current: !backend.perKey
+                    onChosen: backend.perKey = false
                 }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: 176
-                Layout.preferredHeight: 176
-                spacing: 32
-
-                ColorPicker {
-                    id: picker
-                    objectName: "picker"
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: 132
-                    visible: backend.perKey || win.effect.tem_cor
-                    color: backend.perKey ? win.brush : win.effect.colorido ? "" : win.effect.cor
-                    onPicked: color => {
-                        if (backend.perKey)
-                            win.brush = color
-                        else
-                            backend.set("cor", color)
-                    }
+                Choice {
+                    objectName: "pageKeys"
+                    text: qsTr("Key by key")
+                    current: backend.perKey
+                    onChosen: backend.perKey = true
                 }
-
-                ColumnLayout {
-                    Layout.preferredWidth: 340
-                    Layout.maximumWidth: 340
-                    Layout.fillHeight: true
-                    spacing: 12
-
-                    Choice {
-                        objectName: "colorful"
-                        visible: !backend.perKey && win.effect.tem_cor
-                        text: qsTr("Many colors")
-                        current: win.effect.colorido
-                        // Turning it off needs a color to go back to.
-                        onChosen: win.effect.colorido
-                                  ? backend.set("cor", win.effect.cor || "ff0000")
-                                  : backend.set("colorido", true)
-                    }
-                    Level {
-                        objectName: "speed"
-                        visible: !backend.perKey && value > 0
-                        text: qsTr("Speed")
-                        value: win.effect.velocidade
-                        onMoved: value => backend.set("velocidade", value)
-                    }
-                    Level {
-                        objectName: "brightness"
-                        visible: !backend.perKey && value > 0
-                        text: qsTr("Brightness")
-                        value: win.effect.brilho
-                        onMoved: value => backend.set("brilho", value)
-                    }
-                    Label {
-                        objectName: "note"
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        color: Qt.alpha(theme.foreground, 0.7)
-                        visible: text !== ""
-                        text: backend.perKey
-                              ? backend.groupKnown
-                                ? qsTr("Pick a color, then click or drag over the keys.")
-                                : qsTr("The keyboard can't tell its current colors. These are the factory ones, and applying a change replaces what sets %1 have now.").arg(win.pairOf(backend.group))
-                              : win.effect.tem_cor && !win.effect.colorido && win.effect.cor === ""
-                                ? qsTr("The keyboard can't tell its current color. It stays as it is until you pick another, and then the custom colors of every effect go back to the factory ones.")
-                                : ""
-                    }
-                    Item { Layout.fillHeight: true }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 16
                 Label {
                     objectName: "status"
                     Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignRight
                     wrapMode: Text.Wrap
                     color: backend.error !== "" ? (theme.colors.red || theme.foreground) : Qt.alpha(theme.foreground, 0.7)
                     text: backend.busy ? qsTr("Talking to the keyboard…")
@@ -334,6 +222,7 @@ ApplicationWindow {
                         : backend.dirty ? qsTr("Not on the keyboard yet") : qsTr("The keyboard is up to date")
                 }
                 Button {
+                    Layout.leftMargin: 8
                     id: applyButton
                     objectName: "apply"
                     text: qsTr("Apply")
@@ -351,6 +240,137 @@ ApplicationWindow {
                     }
                 }
             }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: controls.implicitHeight + 40
+                Layout.preferredHeight: controls.implicitHeight + 40
+                Layout.maximumHeight: controls.implicitHeight + 80
+                radius: Math.max(theme.radius, 4)
+                color: Qt.alpha(theme.foreground, 0.04)
+                border.color: Qt.alpha(theme.foreground, 0.12)
+
+                ColumnLayout {
+                    id: controls
+                    anchors.fill: parent
+                    anchors.margins: 20
+                    spacing: 16
+
+                    Flow {
+                        Layout.fillWidth: true
+                        visible: !backend.perKey
+                        spacing: 8
+                        Repeater {
+                            model: backend.effects
+                            delegate: Choice {
+                                required property string modelData
+                                objectName: "effect-" + modelData
+                                text: win.effectNames[modelData] || modelData
+                                current: win.effect.nome === modelData
+                                onChosen: backend.selectEffect(modelData)
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: backend.perKey
+                        spacing: 8
+                        Label { text: qsTr("Color set") }
+                        Repeater {
+                            model: 5
+                            delegate: Choice {
+                                required property int index
+                                objectName: "group-" + (index + 1)
+                                implicitWidth: 40
+                                text: (index + 1).toLocaleString(Qt.locale(), "f", 0)
+                                current: backend.group === index + 1
+                                onChosen: backend.group = index + 1
+                            }
+                        }
+                        Item { Layout.preferredWidth: 16 }
+                        Choice { objectName: "paintAll"; text: qsTr("Paint every key"); onChosen: win.paintAll() }
+                        Choice {
+                            text: qsTr("Undo")
+                            opacity: backend.canUndo ? 1 : 0.4
+                            onChosen: backend.undo()
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 176
+                        Layout.preferredHeight: 176
+                        spacing: 32
+
+                        ColorPicker {
+                            id: picker
+                            objectName: "picker"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.minimumHeight: 132
+                            visible: backend.perKey || win.effect.tem_cor
+                            color: backend.perKey ? win.brush : win.effect.colorido ? "" : win.effect.cor
+                            onPicked: color => {
+                                if (backend.perKey)
+                                    win.brush = color
+                                else
+                                    backend.set("cor", color)
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.preferredWidth: 340
+                            Layout.maximumWidth: 340
+                            Layout.fillHeight: true
+                            spacing: 12
+
+                            Choice {
+                                objectName: "colorful"
+                                visible: !backend.perKey && win.effect.tem_cor
+                                text: qsTr("Many colors")
+                                current: win.effect.colorido
+                                // Turning it off needs a color to go back to.
+                                onChosen: win.effect.colorido
+                                          ? backend.set("cor", win.effect.cor || "ff0000")
+                                          : backend.set("colorido", true)
+                            }
+                            Level {
+                                objectName: "speed"
+                                visible: !backend.perKey && value > 0
+                                text: qsTr("Speed")
+                                value: win.effect.velocidade
+                                onMoved: value => backend.set("velocidade", value)
+                            }
+                            Level {
+                                objectName: "brightness"
+                                visible: !backend.perKey && value > 0
+                                text: qsTr("Brightness")
+                                value: win.effect.brilho
+                                onMoved: value => backend.set("brilho", value)
+                            }
+                            Label {
+                                objectName: "note"
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: Qt.alpha(theme.foreground, 0.7)
+                                visible: text !== ""
+                                text: backend.perKey
+                                      ? backend.groupKnown
+                                        ? qsTr("Pick a color, then click or drag over the keys.")
+                                        : qsTr("The keyboard can't tell its current colors. These are the factory ones, and applying a change replaces what sets %1 have now.").arg(win.pairOf(backend.group))
+                                      : win.effect.tem_cor && !win.effect.colorido && win.effect.cor === ""
+                                        ? qsTr("The keyboard can't tell its current color. It stays as it is until you pick another, and then the custom colors of every effect go back to the factory ones.")
+                                        : ""
+                            }
+                            Item { Layout.fillHeight: true }
+                        }
+                    }
+                }
+            }
+            // Spare height in a tall window goes above and below, alike.
+            Item { Layout.fillHeight: true; Layout.preferredHeight: 0 }
         }
     }
 
