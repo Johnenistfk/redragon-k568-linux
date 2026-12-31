@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=K568 Lights
-Name[pt_BR]=K568 Luzes
+Name=Redragon K568
+GenericName=Keyboard lights
+GenericName[pt_BR]=Luzes do teclado
 Comment=Change the colors of the Redragon K568RGB-2 keyboard
 Comment[pt_BR]=Muda as cores do teclado Redragon K568RGB-2
+Keywords=redragon;k568;k568rgb;dark avenger;keyboard;lights;colors;rgb;led;
+Keywords[pt_BR]=redragon;k568;k568rgb;dark avenger;teclado;luz;luzes;cor;cores;rgb;led;
 Exec=k568-luzes
 Icon=k568-luzes
 Terminal=false

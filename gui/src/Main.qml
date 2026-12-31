@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumWidth: 820
     minimumHeight: 740
     visible: true
-    title: qsTr("K568 Lights")
+    title: "Redragon K568"   // marca e modelo não se traduzem
     color: theme.background
 
     Material.theme: theme.light ? Material.Light : Material.Dark

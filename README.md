@@ -4,10 +4,10 @@ Configura o teclado **Redragon Dark Avenger K568RGB-2 (ABNT2)** no Linux: luzes,
 cor de cada tecla, funções das teclas e macros. O programa oficial só funciona no
 Windows.
 
-![Janela do K568 Luzes](docs/janela.png)
+![Janela do Redragon K568](docs/janela.png)
 
 - Comando `k568` em C, sem dependências além da libc
-- Janela **K568 Luzes** em Qt, opcional, para escolher luzes e cores
+- Janela **Redragon K568** em Qt, opcional, para escolher luzes e cores
 - Não fica rodando: a configuração é gravada no próprio teclado
 
 **Quer entender ou estudar o projeto?** Veja [como o código funciona](docs/CODIGO.md)
@@ -83,7 +83,7 @@ Sem `sudo`, porque a instalação é só para o seu usuário:
 make gui
 ```
 
-Pronto: abra **K568 Luzes** no menu de aplicativos.
+Pronto: abra **Redragon K568** no menu de aplicativos.
 
 ## Janela
 
